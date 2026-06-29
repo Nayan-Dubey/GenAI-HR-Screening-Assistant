@@ -1,0 +1,39 @@
+services:
+  # FastAPI backend
+  - type: web
+    name: hr-screening-api
+    runtime: python
+    buildCommand: "pip install -r requirements.txt"
+    startCommand: "uvicorn app.main:app --host 0.0.0.0 --port $PORT"
+    healthCheckPath: /health
+    envVars:
+      - key: OPENAI_API_KEY
+        fromGroup: hr-screening-secrets
+      - key: ENVIRONMENT
+        value: production
+      - key: PYTHON_VERSION
+        value: "3.11.9"
+    autoDeploy: true
+    plan: starter
+
+  # Streamlit frontend
+  - type: web
+    name: hr-screening-ui
+    runtime: python
+    buildCommand: "pip install streamlit==1.35.0 requests==2.32.2 pandas==2.2.2 python-dotenv==1.0.1"
+    startCommand: "streamlit run ui/streamlit_app.py --server.port $PORT --server.address 0.0.0.0 --server.headless true"
+    envVars:
+      - key: STREAMLIT_API_URL
+        fromService:
+          type: web
+          name: hr-screening-api
+          property: host
+          envVarKey: RENDER_EXTERNAL_URL
+      - key: STREAMLIT_BROWSER_GATHER_USAGE_STATS
+        value: "false"
+      - key: OPENAI_API_KEY
+        fromGroup: hr-screening-secrets
+      - key: PYTHON_VERSION
+        value: "3.11.9"
+    autoDeploy: true
+    plan: starter
